@@ -131,8 +131,10 @@ def merge_clients(crm, erp):
     groups, shared = group_records(records)
     clients = []
     for group in groups:
-        latest = max(group, key=lambda record: record.updated)
         amount = sum(record.amount for record in group)
+        if amount < 200:
+            continue
+        latest = max(group, key=lambda record: record.updated)
         clients.append({
             "name": latest.name,
             "phones": sorted({phone for record in group for phone in record.phones} - shared),
