@@ -1,7 +1,7 @@
 import os
 from urllib.error import URLError
 
-from flask import Flask
+from flask import Flask, jsonify
 
 from clients import fetch_records, merge_clients
 
@@ -9,7 +9,8 @@ app = Flask(__name__)
 
 
 @app.get("/")
-def home():
+@app.get("/result")
+def result():
     token = os.environ.get("OOOBS_API_TOKEN")
     if not token:
         return {"error": "Source API token is not configured"}, 503
@@ -21,7 +22,10 @@ def home():
         app.logger.warning("Source API request failed: %s", error)
         return {"error": "Could not retrieve source records"}, 502
 
-    return merge_clients(crm, erp)
+    response = jsonify(merge_clients(crm, erp))
+    if commit := os.environ.get("RENDER_GIT_COMMIT"):
+        response.headers["X-Deploy-Commit"] = commit
+    return response
 
 
 @app.get("/health")
